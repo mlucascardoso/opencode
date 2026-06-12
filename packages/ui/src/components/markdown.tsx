@@ -6,6 +6,7 @@ import { checksum } from "@opencode-ai/core/util/encode"
 import { ComponentProps, createEffect, createResource, createSignal, onCleanup, splitProps } from "solid-js"
 import { isServer } from "solid-js/web"
 import { stream } from "./markdown-stream"
+import { renderMermaidBlocks } from "./markdown-mermaid"
 
 type Entry = {
   hash: string
@@ -178,6 +179,7 @@ function markCodeLinks(root: HTMLDivElement) {
 function decorate(root: HTMLDivElement, labels: CopyLabels) {
   const blocks = Array.from(root.querySelectorAll("pre"))
   for (const block of blocks) {
+    if (block.hasAttribute("data-mermaid")) continue
     ensureCodeWrapper(block, labels)
   }
   markCodeLinks(root)
@@ -320,10 +322,19 @@ export function Markdown(
         ) {
           setCopyState(toEl, labels, true)
         }
+        if (
+          fromEl instanceof HTMLPreElement &&
+          fromEl.getAttribute("data-mermaid-rendered") === "true" &&
+          fromEl.getAttribute("data-mermaid") === toEl.getAttribute("data-mermaid")
+        ) {
+          return false
+        }
         if (fromEl.isEqualNode(toEl)) return false
         return true
       },
     })
+
+    renderMermaidBlocks(container).catch(() => {})
 
     if (!copyCleanup)
       copyCleanup = setupCodeCopy(container, () => ({

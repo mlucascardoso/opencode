@@ -4,6 +4,7 @@ import markedShiki from "marked-shiki"
 import katex from "katex"
 import { bundledLanguages, type BundledLanguage } from "shiki"
 import { createSimpleContext } from "./helper"
+import { mermaidPlaceholder } from "../components/markdown-mermaid"
 import { getSharedHighlighter, registerCustomTheme, ThemeRegistrationResolved } from "@pierre/diffs"
 
 registerCustomTheme("OpenCode", () => {
@@ -445,6 +446,10 @@ async function highlightCodeBlocks(html: string): Promise<string> {
       .replace(/&#39;/g, "'")
 
     let language = lang || "text"
+    if (language === "mermaid") {
+      result = result.replace(fullMatch, () => mermaidPlaceholder(code))
+      continue
+    }
     if (!(language in bundledLanguages)) {
       language = "text"
     }
@@ -483,6 +488,7 @@ export const { use: useMarked, provider: MarkedProvider } = createSimpleContext(
       }),
       markedShiki({
         async highlight(code, lang) {
+          if (lang === "mermaid") return mermaidPlaceholder(code)
           const highlighter = await getSharedHighlighter({
             themes: ["OpenCode"],
             langs: [],
