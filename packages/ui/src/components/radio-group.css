@@ -125,6 +125,12 @@
     color: var(--text-strong);
   }
 
+  /* Icons in labels follow the label color (weak -> strong when checked)
+     instead of the fixed icon-base token. */
+  [data-slot="radio-group-item-label"] [data-component="icon"] {
+    color: inherit;
+  }
+
   /* Hover state: match the inset background (adds subtle density) */
   [data-slot="radio-group-item-input"]:not([data-checked], [data-disabled])
     + [data-slot="radio-group-item-label"]:hover
