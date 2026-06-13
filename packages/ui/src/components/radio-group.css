@@ -38,7 +38,9 @@
   }
 
   [data-slot="radio-group-indicator"] {
-    background: var(--button-secondary-base);
+    /* surface-raised-stronger stays visible on the inset background in
+       both themes; button-secondary-base is near-black in dark mode. */
+    background: var(--surface-raised-stronger);
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-xs-border-base);
     content: "";
