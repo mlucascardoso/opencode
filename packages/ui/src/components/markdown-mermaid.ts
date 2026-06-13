@@ -63,5 +63,79 @@ export async function renderMermaidBlocks(root: HTMLElement) {
     if (!block.isConnected) continue
     block.setAttribute("data-mermaid-rendered", "true")
     block.innerHTML = svg
+    enablePanZoom(block)
   }
+}
+
+// Ctrl/cmd+wheel zooms anchored at the cursor (trackpad pinch sends
+// ctrlKey wheel events, so pinch works too); plain wheel keeps scrolling
+// the page. Drag pans when zoomed in, double-click resets.
+function enablePanZoom(block: HTMLPreElement) {
+  const svg = block.querySelector("svg")
+  if (!svg) return
+
+  let scale = 1
+  let x = 0
+  let y = 0
+  let pointer: { id: number; x: number; y: number } | undefined
+
+  block.style.overflow = "hidden"
+  block.style.touchAction = "none"
+  svg.style.transformOrigin = "0 0"
+
+  const apply = () => {
+    svg.style.transform = scale === 1 ? "" : `translate(${x}px, ${y}px) scale(${scale})`
+    block.style.cursor = scale > 1 ? (pointer ? "grabbing" : "grab") : ""
+  }
+
+  block.addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      const rect = block.getBoundingClientRect()
+      const px = event.clientX - rect.left
+      const py = event.clientY - rect.top
+      const next = Math.min(10, Math.max(1, scale * Math.exp(-event.deltaY * 0.002)))
+      x = px - ((px - x) * next) / scale
+      y = py - ((py - y) * next) / scale
+      scale = next
+      if (scale === 1) {
+        x = 0
+        y = 0
+      }
+      apply()
+    },
+    { passive: false },
+  )
+
+  block.addEventListener("pointerdown", (event) => {
+    if (scale === 1) return
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    block.setPointerCapture(event.pointerId)
+    apply()
+  })
+
+  block.addEventListener("pointermove", (event) => {
+    if (!pointer || event.pointerId !== pointer.id) return
+    x += event.clientX - pointer.x
+    y += event.clientY - pointer.y
+    pointer = { id: pointer.id, x: event.clientX, y: event.clientY }
+    apply()
+  })
+
+  const release = (event: PointerEvent) => {
+    if (!pointer || event.pointerId !== pointer.id) return
+    pointer = undefined
+    apply()
+  }
+  block.addEventListener("pointerup", release)
+  block.addEventListener("pointercancel", release)
+
+  block.addEventListener("dblclick", () => {
+    scale = 1
+    x = 0
+    y = 0
+    apply()
+  })
 }
