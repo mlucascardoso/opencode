@@ -8,9 +8,10 @@ import { cloneSelectedLineRange, previewSelectedLines } from "@opencode-ai/ui/pi
 import { createLineCommentController } from "@opencode-ai/ui/line-comment-annotations"
 import { sampledChecksum } from "@opencode-ai/core/util/encode"
 import { DropdownMenu } from "@opencode-ai/ui/dropdown-menu"
+import { Icon } from "@opencode-ai/ui/icon"
 import { IconButton } from "@opencode-ai/ui/icon-button"
 import { Markdown } from "@opencode-ai/ui/markdown"
-import { Tooltip } from "@opencode-ai/ui/tooltip"
+import { RadioGroup } from "@opencode-ai/ui/radio-group"
 import { Tabs } from "@opencode-ai/ui/tabs"
 import { ScrollView } from "@opencode-ai/ui/scroll-view"
 import { showToast } from "@/utils/toast"
@@ -447,19 +448,20 @@ export function FileTabContent(props: { tab: string }) {
   return (
     <Tabs.Content value={props.tab} class="mt-3 relative h-full">
       <Show when={markdown() && state()?.loaded}>
-        <Tooltip
-          value={language.t(preview() ? "session.file.markdownSource" : "session.file.markdownPreview")}
-          placement="left"
-        >
-          <IconButton
-            icon={preview() ? "code" : "eye"}
-            variant="ghost"
+        <div class="absolute top-0 right-4 z-10">
+          <RadioGroup
             size="small"
-            class="absolute top-0 right-4 z-10"
-            aria-label={language.t(preview() ? "session.file.markdownSource" : "session.file.markdownPreview")}
-            onClick={() => setPreview((value) => !value)}
+            options={["preview", "source"]}
+            current={preview() ? "preview" : "source"}
+            label={(mode) => (
+              <span class="flex items-center gap-1.5">
+                <Icon name={mode === "preview" ? "eye" : "code"} size="small" />
+                {language.t(mode === "preview" ? "session.file.markdownPreview" : "session.file.markdownSource")}
+              </span>
+            )}
+            onSelect={(mode) => setPreview(mode === "preview")}
           />
-        </Tooltip>
+        </div>
       </Show>
       <ScrollView class="h-full" viewportRef={scrollSync.setViewport} onScroll={scrollSync.handleScroll as any}>
         <Switch>
