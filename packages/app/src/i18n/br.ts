@@ -452,6 +452,8 @@ export const dict = {
   "session.tab.review": "Revisão",
   "session.tab.context": "Contexto",
   "session.panel.reviewAndFiles": "Revisão e arquivos",
+  "session.file.markdownPreview": "Visualizar markdown",
+  "session.file.markdownSource": "Ver código-fonte",
   "session.review.filesChanged": "{{count}} Arquivos Alterados",
   "session.review.change.one": "Alteração",
   "session.review.change.other": "Alterações",

@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, Match, on, onCleanup, Switch } from "solid-js"
+import { createEffect, createMemo, createSignal, Match, on, onCleanup, Show, Switch } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Dynamic } from "solid-js/web"
 import { makeEventListener } from "@solid-primitives/event-listener"
@@ -9,6 +9,8 @@ import { createLineCommentController } from "@opencode-ai/ui/line-comment-annota
 import { sampledChecksum } from "@opencode-ai/core/util/encode"
 import { DropdownMenu } from "@opencode-ai/ui/dropdown-menu"
 import { IconButton } from "@opencode-ai/ui/icon-button"
+import { Markdown } from "@opencode-ai/ui/markdown"
+import { Tooltip } from "@opencode-ai/ui/tooltip"
 import { Tabs } from "@opencode-ai/ui/tabs"
 import { ScrollView } from "@opencode-ai/ui/scroll-view"
 import { showToast } from "@/utils/toast"
@@ -200,6 +202,8 @@ export function FileTabContent(props: { tab: string }) {
   })
   const contents = createMemo(() => state()?.content?.content ?? "")
   const cacheKey = createMemo(() => sampledChecksum(contents()))
+  const markdown = createMemo(() => /\.(md|mdx|markdown)$/i.test(path() ?? ""))
+  const [preview, setPreview] = createSignal(false)
   const selectedLines = createMemo<SelectedLineRange | null>(() => {
     const p = path()
     if (!p) return null
@@ -442,8 +446,28 @@ export function FileTabContent(props: { tab: string }) {
 
   return (
     <Tabs.Content value={props.tab} class="mt-3 relative h-full">
+      <Show when={markdown() && state()?.loaded}>
+        <Tooltip
+          value={language.t(preview() ? "session.file.markdownSource" : "session.file.markdownPreview")}
+          placement="left"
+        >
+          <IconButton
+            icon={preview() ? "code" : "eye"}
+            variant="ghost"
+            size="small"
+            class="absolute top-0 right-4 z-10"
+            aria-label={language.t(preview() ? "session.file.markdownSource" : "session.file.markdownPreview")}
+            onClick={() => setPreview((value) => !value)}
+          />
+        </Tooltip>
+      </Show>
       <ScrollView class="h-full" viewportRef={scrollSync.setViewport} onScroll={scrollSync.handleScroll as any}>
         <Switch>
+          <Match when={state()?.loaded && markdown() && preview()}>
+            <div class="px-6 py-4 pb-40 select-text">
+              <Markdown text={contents()} cacheKey={cacheKey()} />
+            </div>
+          </Match>
           <Match when={state()?.loaded}>{renderFile(contents())}</Match>
           <Match when={state()?.loading}>
             <div class="px-6 py-4 text-text-weak">{language.t("common.loading")}...</div>
